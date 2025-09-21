@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Películas Favoritas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background: linear-gradient(135deg, #0f172a 0%, #581c87 50%, #0f172a 100%); }
+    </style>
+</head>
+<body class="min-h-screen p-4">
+    <div id="app"></div>
+    
+    <script>
+        // Datos persistentes
+        function loadData() {
+            const saved = localStorage.getItem('movieFavorites');
+            return saved ? JSON.parse(saved) : {
+                'Jose Luis': [], 'Inés': [], 'Berta': [], 'Javier': []
+            };
+        }
+        
+        function saveData(data) {
+            localStorage.setItem('movieFavorites', JSON.stringify(data));
+        }
+        
+        let userMovies = loadData();
+        
+        function render() {
+            const app = document.getElementById('app');
+            const users = ['Jose Luis', 'Inés', 'Berta', 'Javier'];
+            const colors = {'Jose Luis': 'blue', 'Inés': 'purple', 'Berta': 'green', 'Javier': 'orange'};
+            
+            // Calcular películas globales
+            const movieCounts = {};
+            Object.values(userMovies).forEach(movies => {
+                movies.forEach(movie => {
+                    movieCounts[movie] = (movieCounts[movie] || 0) + 1;
+                });
+            });
+            const globalMovies = Object.entries(movieCounts).sort(([,a], [,b]) => b - a);
+            
+            app.innerHTML = `
+                <div class="max-w-7xl mx-auto">
+                    <div class="text-center mb-8">
+                        <h1 class="text-4xl font-bold text-white mb-2">🎬 Películas Favoritas</h1>
+                        <p class="text-gray-300">Comparte hasta 20 títulos de películas que te interesen</p>
+                    </div>
+                    
+                    <div class="grid lg:grid-cols-3 gap-6">
+                        <div class="lg:col-span-2 space-y-6">
+                            ${users.map(user => `
+                                <div class="bg-white/10 rounded-xl p-6 border border-white/20">
+                                    <div class="flex items-center gap-3 mb-4">
+                                        <div class="w-4 h-4 rounded-full bg-${colors[user]}-500"></div>
+                                        <h2 class="text-xl font-semibold text-white">${user}</h2>
+                                        <span class="text-sm text-gray-400">(${userMovies[user].length}/20)</span>
+                                    </div>
+                                    
+                                    <div class="flex gap-2 mb-4">
+                                        <input type="text" id="input-${user.replace(' ', '-')}" 
+                                               placeholder="Título de película..." 
+                                               class="flex-1 px-3 py-2 bg-white/5 border border-white/20 rounded-lg text-white placeholder-gray-400"
+                                               onkeypress="if(event.key==='Enter') addMovie('${user}')">
+                                        <button onclick="addMovie('${user}')" 
+                                                class="px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600">
+                                            + Agregar
+                                        </button>
+                                    </div>
+                                    
+                                    <div class="space-y-2 max-h-60 overflow-y-auto">
+                                        ${userMovies[user].length === 0 ? 
+                                            '<p class="text-gray-400 text-center py-4 italic">No has agregado películas aún</p>' :
+                                            userMovies[user].map((movie, i) => `
+                                                <div class="flex justify-between bg-white/5 rounded-lg p-3 group">
+                                                    <span class="text-gray-200">${movie}</span>
+                                                    <button onclick="removeMovie('${user}', ${i})" 
+                                                            class="text-red-400 opacity-0 group-hover:opacity-100">✕</button>
+                                                </div>
+                                            `).join('')
+                                        }
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                        
+                        <div class="lg:col-span-1">
+                            <div class="bg-white/10 rounded-xl p-6 border border-white/20 sticky top-4">
+                                <h3 class="text-xl font-semibold text-white mb-4">⭐ Películas Populares</h3>
+                                ${globalMovies.length === 0 ? 
+                                    '<p class="text-gray-400 text-center py-8 italic">Aún no hay películas</p>' :
+                                    globalMovies.map(([movie, count]) => `
+                                        <div class="flex justify-between bg-white/5 rounded-lg p-3 mb-2">
+                                            <span class="text-gray-200 text-sm">${movie}</span>
+                                            <span class="px-2 py-1 rounded-full text-xs font-semibold ${
+                                                count > 2 ? 'bg-red-500 text-white' : 
+                                                count > 1 ? 'bg-yellow-500 text-black' : 'bg-gray-500 text-white'
+                                            }">${count}</span>
+                                        </div>
+                                    `).join('')
+                                }
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function addMovie(user) {
+            const input = document.getElementById('input-' + user.replace(' ', '-'));
+            const movie = input.value.trim();
+            if (movie && userMovies[user].length < 20 && !userMovies[user].includes(movie)) {
+                userMovies[user].push(movie);
+                saveData(userMovies);
+                input.value = '';
+                render();
+            }
+        }
+        
+        function removeMovie(user, index) {
+            userMovies[user].splice(index, 1);
+            saveData(userMovies);
+            render();
+        }
+        
+        render();
+    </script>
+</body>
+</html>
